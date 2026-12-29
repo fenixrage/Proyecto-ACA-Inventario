@@ -1,0 +1,3 @@
+# PyInstaller 6.15+ incorpora soporte para Python 3.14.
+# Es necesario únicamente para construir el ejecutable de Windows.
+pyinstaller>=6.15,<7.0
