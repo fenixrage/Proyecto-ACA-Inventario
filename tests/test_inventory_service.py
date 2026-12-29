@@ -82,6 +82,22 @@ class InventoryServiceTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.create_sample(product_type="perishable", expiration_date="31/12/2099")
 
+    def test_low_stock_status_uses_spanish_label(self) -> None:
+        self.create_sample(quantity=1, min_stock=2)
+        product = self.service.list_products()[0]
+        self.assertEqual(product.stock_status(), "Existencias bajas")
+
+    def test_expired_perishable_status_is_displayed_in_spanish(self) -> None:
+        self.create_sample(
+            name="Producto vencido",
+            sku="VEN-001",
+            category="Alimentos",
+            product_type="perishable",
+            expiration_date="2000-01-01",
+        )
+        product = self.service.list_products()[0]
+        self.assertEqual(product.stock_status(), "Vencido")
+
 
 if __name__ == "__main__":
     unittest.main()

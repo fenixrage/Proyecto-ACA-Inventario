@@ -62,7 +62,7 @@ class InventoryApp:
         cards.pack(fill="x", pady=(0, 16))
         self.total_value = self._create_card(cards, "Productos registrados", 0)
         self.stock_value = self._create_card(cards, "Unidades disponibles", 1)
-        self.low_value = self._create_card(cards, "Productos con stock bajo", 2)
+        self.low_value = self._create_card(cards, "Productos con existencias bajas", 2)
 
         self.notebook = ttk.Notebook(container)
         self.notebook.pack(fill="both", expand=True)
@@ -94,7 +94,7 @@ class InventoryApp:
         search = ttk.Entry(toolbar, textvariable=self.search_var, width=30)
         search.pack(side="left", padx=(7, 12))
         search.bind("<KeyRelease>", lambda _event: self.refresh_products())
-        ttk.Checkbutton(toolbar, text="Solo stock bajo", variable=self.low_stock_var,
+        ttk.Checkbutton(toolbar, text="Solo existencias bajas", variable=self.low_stock_var,
                         command=self.refresh_products).pack(side="left")
         ttk.Button(toolbar, text="Limpiar", command=self._clear_filters).pack(side="left", padx=8)
         ttk.Button(toolbar, text="Actualizar", command=self.refresh_all).pack(side="right")
@@ -105,17 +105,17 @@ class InventoryApp:
                    command=self._new_product).pack(side="left", padx=(0, 7))
         ttk.Button(actions, text="Editar", command=self._edit_product).pack(side="left", padx=4)
         ttk.Button(actions, text="Eliminar", command=self._delete_product).pack(side="left", padx=4)
-        ttk.Button(actions, text="Entrada / salida", command=self._stock_movement).pack(side="left", padx=4)
+        ttk.Button(actions, text="Registrar entrada o salida", command=self._stock_movement).pack(side="left", padx=4)
 
         columns = ("id", "sku", "name", "category", "type", "price", "quantity", "minimum", "status")
         self.products_tree = ttk.Treeview(self.products_tab, columns=columns, show="headings", selectmode="browse")
         headings = {
-            "id": "ID", "sku": "SKU", "name": "Producto", "category": "Categoría",
+            "id": "N.º", "sku": "Código", "name": "Producto", "category": "Categoría",
             "type": "Tipo", "price": "Precio", "quantity": "Existencias",
-            "minimum": "Mínimo", "status": "Estado",
+            "minimum": "Existencias mínimas", "status": "Estado",
         }
         widths = {"id": 48, "sku": 100, "name": 190, "category": 125, "type": 95,
-                  "price": 100, "quantity": 82, "minimum": 72, "status": 105}
+                  "price": 100, "quantity": 82, "minimum": 130, "status": 105}
         for column in columns:
             self.products_tree.heading(column, text=headings[column])
             self.products_tree.column(column, width=widths[column], anchor="center")
@@ -130,10 +130,10 @@ class InventoryApp:
                   font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(0, 10))
         columns = ("date", "product", "sku", "type", "quantity", "before", "after", "notes")
         self.movements_tree = ttk.Treeview(self.movements_tab, columns=columns, show="headings")
-        headings = {"date": "Fecha", "product": "Producto", "sku": "SKU", "type": "Movimiento",
-                    "quantity": "Cantidad", "before": "Stock anterior", "after": "Stock nuevo", "notes": "Observaciones"}
+        headings = {"date": "Fecha", "product": "Producto", "sku": "Código", "type": "Movimiento",
+                    "quantity": "Cantidad", "before": "Existencias anteriores", "after": "Existencias nuevas", "notes": "Observaciones"}
         widths = {"date": 145, "product": 165, "sku": 95, "type": 100, "quantity": 75,
-                  "before": 95, "after": 85, "notes": 190}
+                  "before": 130, "after": 130, "notes": 190}
         for column in columns:
             self.movements_tree.heading(column, text=headings[column])
             self.movements_tree.column(column, width=widths[column], anchor="center")
@@ -160,7 +160,7 @@ class InventoryApp:
         self.total_value.configure(text=str(len(products)))
         self.stock_value.configure(text=str(sum(product.quantity for product in products)))
         self.low_value.configure(text=str(sum(product.is_low_stock for product in products)))
-        self.status_var.set(f"Datos actualizados: {len(products)} producto(s) registrado(s).")
+        self.status_var.set(f"Información actualizada: {len(products)} producto(s) registrado(s).")
 
     def refresh_products(self) -> None:
         try:
@@ -225,14 +225,14 @@ class InventoryApp:
             "price": str(product.price) if product else "0",
             "quantity": str(product.quantity) if product else "0",
             "min_stock": str(product.min_stock) if product else "5",
-            "product_type": product.product_type if product else "standard",
+            "product_type": ("Perecedero" if product.product_type == "perishable" else "Estándar") if product else "Estándar",
             "expiration_date": product.expiration_date or "" if product else "",
         }
         variables = {key: tk.StringVar(value=value) for key, value in values.items()}
         fields = [
-            ("Nombre", "name"), ("Código SKU", "sku"), ("Categoría", "category"),
+            ("Nombre", "name"), ("Código de producto", "sku"), ("Categoría", "category"),
             ("Precio (COP)", "price"), ("Existencias iniciales", "quantity"),
-            ("Stock mínimo", "min_stock"),
+            ("Existencias mínimas", "min_stock"),
         ]
         for row, (label, key) in enumerate(fields):
             ttk.Label(frame, text=label).grid(row=row, column=0, sticky="w", pady=5, padx=(0, 12))
@@ -241,15 +241,15 @@ class InventoryApp:
         type_row = len(fields)
         ttk.Label(frame, text="Tipo de producto").grid(row=type_row, column=0, sticky="w", pady=5, padx=(0, 12))
         type_combo = ttk.Combobox(frame, textvariable=variables["product_type"],
-                                  values=("standard", "perishable"), state="readonly", width=29)
+                                  values=("Estándar", "Perecedero"), state="readonly", width=29)
         type_combo.grid(row=type_row, column=1, sticky="ew", pady=5)
         exp_row = type_row + 1
-        ttk.Label(frame, text="Vencimiento (AAAA-MM-DD)").grid(row=exp_row, column=0, sticky="w", pady=5, padx=(0, 12))
+        ttk.Label(frame, text="Fecha de vencimiento (AAAA-MM-DD)").grid(row=exp_row, column=0, sticky="w", pady=5, padx=(0, 12))
         expiration_entry = ttk.Entry(frame, textvariable=variables["expiration_date"], width=32)
         expiration_entry.grid(row=exp_row, column=1, sticky="ew", pady=5)
 
         def update_expiration_state(*_args: object) -> None:
-            state = "normal" if variables["product_type"].get() == "perishable" else "disabled"
+            state = "normal" if variables["product_type"].get() == "Perecedero" else "disabled"
             expiration_entry.configure(state=state)
         variables["product_type"].trace_add("write", update_expiration_state)
         update_expiration_state()
@@ -257,6 +257,10 @@ class InventoryApp:
         def save() -> None:
             try:
                 payload = {key: variable.get() for key, variable in variables.items()}
+                payload["product_type"] = {
+                    "Estándar": "standard",
+                    "Perecedero": "perishable",
+                }[payload["product_type"]]
                 if product is None:
                     self.service.create_product(**payload)
                 else:
@@ -267,7 +271,7 @@ class InventoryApp:
             except InventoryError as error:
                 messagebox.showerror("No se pudo guardar", str(error), parent=dialog)
             except (ValueError, TypeError) as error:
-                messagebox.showerror("Datos inválidos", str(error), parent=dialog)
+                messagebox.showerror("Datos no válidos", str(error), parent=dialog)
 
         buttons = ttk.Frame(frame)
         buttons.grid(row=exp_row + 1, column=0, columnspan=2, sticky="e", pady=(14, 0))
@@ -308,12 +312,12 @@ class InventoryApp:
         dialog.grab_set()
         frame = ttk.Frame(dialog, padding=18)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text=f"{product.name}  ·  Stock actual: {product.quantity}",
+        ttk.Label(frame, text=f"{product.name}  ·  Existencias actuales: {product.quantity}",
                   font=("Segoe UI", 10, "bold")).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 12))
         movement_type = tk.StringVar(value="entrada")
         quantity = tk.StringVar(value="1")
         notes = tk.StringVar()
-        ttk.Label(frame, text="Tipo").grid(row=1, column=0, sticky="w", pady=5, padx=(0, 12))
+        ttk.Label(frame, text="Tipo de movimiento").grid(row=1, column=0, sticky="w", pady=5, padx=(0, 12))
         ttk.Combobox(frame, textvariable=movement_type, values=("entrada", "salida"),
                      state="readonly", width=25).grid(row=1, column=1, sticky="ew", pady=5)
         ttk.Label(frame, text="Cantidad").grid(row=2, column=0, sticky="w", pady=5, padx=(0, 12))
@@ -326,7 +330,7 @@ class InventoryApp:
                 new_stock = self.service.adjust_stock(product_id, movement_type.get(), quantity.get(), notes.get())
                 dialog.destroy()
                 self.refresh_all()
-                self.status_var.set(f"Movimiento registrado. Nuevo stock: {new_stock}.")
+                self.status_var.set(f"Movimiento registrado. Nuevas existencias: {new_stock}.")
             except InventoryError as error:
                 messagebox.showerror("No se pudo registrar el movimiento", str(error), parent=dialog)
 

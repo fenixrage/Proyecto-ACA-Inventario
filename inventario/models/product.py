@@ -163,7 +163,7 @@ class StandardProduct(InventoryItem):
         return "standard"
 
     def stock_status(self) -> str:
-        return "Stock bajo" if self.is_low_stock else "Disponible"
+        return "Existencias bajas" if self.is_low_stock else "Disponible"
 
 
 class PerishableProduct(InventoryItem):
@@ -205,4 +205,4 @@ class PerishableProduct(InventoryItem):
     def stock_status(self) -> str:
         if date.fromisoformat(self.expiration_date) < date.today():
             return "Vencido"
-        return "Stock bajo" if self.is_low_stock else "Disponible"
+        return "Existencias bajas" if self.is_low_stock else "Disponible"

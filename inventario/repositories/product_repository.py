@@ -24,7 +24,7 @@ class ProductRepository:
     @staticmethod
     def _translate_integrity_error(error: sqlite3.IntegrityError) -> PersistenceError:
         if "unique constraint failed: products.sku" in str(error).lower():
-            return DuplicateSKUError("Ya existe un producto registrado con ese código SKU.")
+            return DuplicateSKUError("Ya existe un producto registrado con ese código de producto.")
         return PersistenceError(f"No fue posible guardar el registro: {error}")
 
     @staticmethod
